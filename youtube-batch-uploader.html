@@ -817,24 +817,24 @@
 
     .upload-actions {
       display: flex;
-      align-items: center;
+      align-items: flex-end;
       justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 18px;
+      gap: 12px;
+      margin-bottom: 6px;
     }
 
     .upload-controls {
       display: grid;
-      gap: 8px;
+      gap: 4px;
       justify-items: end;
     }
 
     .batch-button-row {
       align-items: center;
       justify-content: flex-end;
-      padding-top: 8px;
-      border-top: 1px solid var(--line);
     }
+
+    #uploadStatus { min-height: 20px; margin-bottom: 4px; font-size: 12px; }
 
     .batch-button-row .btn {
       min-height: 32px;
@@ -1058,7 +1058,7 @@
   <main class="page">
     <header class="hero">
       <div>
-        <p class="eyebrow">YouTube 批次上傳工具：一次選好，一次上傳 <span class="app-version">(版本：12.8.4)</span></p>
+        <p class="eyebrow">YouTube 批次上傳工具：一次選好，一次上傳 <span class="app-version">(版本：12.8.5)</span></p>
         <h1>YouTube Batch Publisher</h1>
       </div>
       <p class="hero-note">批次設定影片資訊、切換 API 專案，完成後直接複製影片名稱、原始檔案名稱與連結到 Excel。</p>
@@ -1133,7 +1133,7 @@
     <section class="panel" aria-labelledby="upload-title">
       <div class="section-heading">
         <h2 class="section-title" id="upload-title"><span>3</span>上傳與整理</h2>
-        <p class="section-copy">影片會同時最多上傳 3 支；完成後可複製資料，也可直接編輯或刪除已上傳影片。</p>
+        <p class="section-copy">完成後可複製資料，也可直接編輯或刪除已上傳影片。</p>
       </div>
 
       <div class="upload-actions">
@@ -1234,8 +1234,8 @@
   <script>
     "use strict";
 
-    // 版本格式：更新日期（月.日）.當日第幾次更新，例如 12.8.4。
-    const APP_VERSION = "12.8.4";
+    // 版本格式：更新日期（月.日）.當日第幾次更新，例如 12.8.5。
+    const APP_VERSION = "12.8.5";
 
     const CLIENTS = [
       {
