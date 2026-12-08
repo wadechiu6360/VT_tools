@@ -945,7 +945,7 @@
   <main class="page">
     <header class="hero">
       <div>
-        <p class="eyebrow">YouTube 批次上傳工具：一次選好，一次上傳 <span class="app-version">(版本：11.18.1)</span></p>
+        <p class="eyebrow">YouTube 批次上傳工具：一次選好，一次上傳 <span class="app-version">(版本：12.8.1)</span></p>
         <h1>YouTube Batch Publisher</h1>
       </div>
       <p class="hero-note">批次設定影片資訊、切換 API 專案，完成後直接複製影片名稱、原始檔案名稱與連結到 Excel。</p>
@@ -1055,8 +1055,8 @@
   <script>
     "use strict";
 
-    // 版本格式：更新日期（月.日）.當日第幾次更新，例如 11.18.1。
-    const APP_VERSION = "11.18.1";
+    // 版本格式：更新日期（月.日）.當日第幾次更新，例如 12.8.1。
+    const APP_VERSION = "12.8.1";
 
     const CLIENTS = [
       {
@@ -1078,6 +1078,7 @@
     ];
 
     const DEFAULT_DAILY_INSERT_LIMIT = 100;
+    const MAX_CONCURRENT_UPLOADS = 3;
     const SETTINGS_KEY = "yt_batch_uploader_settings_v10";
     const QUOTA_KEY = "yt_batch_uploader_insert_usage_v2";
     // 部署 youtube-quota-sync.gs 後，把 Apps Script 的 /exec 網址貼在這裡。
@@ -1939,7 +1940,7 @@
       state.queue = state.queue.filter(item => !targetIds.has(item.id));
       el.fileInput.value = "";
       renderQueue();
-      setOverallProgress(0, 0);
+      setOverallProgress();
       setStatus(
         el.uploadStatus,
         selectedItems.length ? `已清除 ${targets.length} 支影片` : "已清空片單",
@@ -1947,13 +1948,18 @@
       );
     }
 
-    function setOverallProgress(completedCount, activeProgress = 0) {
-      const total = state.queue.length || 1;
-      const percent = Math.min(100, Math.round(((completedCount + activeProgress / 100) / total) * 100));
+    function setOverallProgress() {
+      const total = state.queue.length;
+      const completedCount = state.queue.filter(item => item.status === "上傳成功" || item.status === "上傳失敗").length;
+      const progressTotal = state.queue.reduce((sum, item) => {
+        if (item.status === "上傳成功" || item.status === "上傳失敗") return sum + 100;
+        return sum + Math.max(0, Math.min(100, Number(item.progress) || 0));
+      }, 0);
+      const percent = total ? Math.min(100, Math.round(progressTotal / total)) : 0;
       el.progressBar.style.width = `${percent}%`;
       el.progressPercent.textContent = `${percent}%`;
       el.progressText.textContent = state.uploading
-        ? `上傳中 ${completedCount}/${state.queue.length}`
+        ? `上傳中 ${completedCount}/${total}（同時最多 ${MAX_CONCURRENT_UPLOADS} 支）`
         : (percent === 100 ? "全部完成" : "等待上傳");
     }
 
@@ -1992,7 +1998,7 @@
       return uploadUrl;
     }
 
-    function uploadFileToSession(uploadUrl, item, completedCount) {
+    function uploadFileToSession(uploadUrl, item) {
       return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
         xhr.open("PUT", uploadUrl);
@@ -2001,7 +2007,7 @@
         xhr.upload.addEventListener("progress", event => {
           if (!event.lengthComputable) return;
           item.progress = Math.round((event.loaded / event.total) * 100);
-          setOverallProgress(completedCount, item.progress);
+          setOverallProgress();
           updateQueueItemProgress(item);
           updateResultItemProgress(item);
           setStatus(el.uploadStatus, `正在上傳：${item.title}（${item.progress}%）`);
@@ -2026,7 +2032,7 @@
       });
     }
 
-    async function uploadOne(item, completedCount) {
+    async function uploadOne(item) {
       item.status = "建立上傳工作";
       const result = state.results.find(candidate => candidate.id === item.id);
       if (result) {
@@ -2043,7 +2049,7 @@
       }
       renderQueue();
       renderResults();
-      const video = await uploadFileToSession(uploadUrl, item, completedCount);
+      const video = await uploadFileToSession(uploadUrl, item);
       if (!video.id) throw new Error("YouTube 未回傳影片 ID");
       return video;
     }
@@ -2090,6 +2096,10 @@
       }
 
       state.uploading = true;
+      state.queue.forEach(item => {
+        item.status = "等待上傳";
+        item.progress = 0;
+      });
       state.results = state.queue.map(item => ({
         id: item.id,
         title: item.title,
@@ -2106,44 +2116,59 @@
       el.fileInput.disabled = true;
       renderQueue();
       renderResults();
-      setOverallProgress(0, 0);
+      setOverallProgress();
 
-      for (let index = 0; index < state.queue.length; index += 1) {
-        const item = state.queue[index];
-        try {
-          setStatus(el.uploadStatus, `準備上傳：${item.title}`);
-          const video = await uploadOne(item, index);
-          item.status = "上傳成功";
-          item.progress = 100;
-          Object.assign(state.results[index], {
-            status: "上傳成功",
-            type: "success",
-            progress: 100,
-            errorMessage: "",
-            link: `https://youtu.be/${video.id}`
-          });
-        } catch (error) {
-          item.status = "上傳失敗";
-          Object.assign(state.results[index], {
-            status: "上傳失敗",
-            type: "error",
-            errorMessage: error.message,
-            link: ""
-          });
-          if (!state.accessToken) {
-            clearConnectedChannel();
-            setStatus(el.authStatus, "授權已失效，請重新連接 Google OAuth", "error");
+      let nextIndex = 0;
+      let completedCount = 0;
+      const uploadNext = async () => {
+        while (true) {
+          const index = nextIndex;
+          nextIndex += 1;
+          if (index >= state.queue.length) return;
+
+          const item = state.queue[index];
+          try {
+            setStatus(el.uploadStatus, `準備上傳：${item.title}（同時最多 ${MAX_CONCURRENT_UPLOADS} 支）`);
+            const video = await uploadOne(item);
+            item.status = "上傳成功";
+            item.progress = 100;
+            Object.assign(state.results[index], {
+              status: "上傳成功",
+              type: "success",
+              progress: 100,
+              errorMessage: "",
+              link: `https://youtu.be/${video.id}`
+            });
+          } catch (error) {
+            item.status = "上傳失敗";
+            Object.assign(state.results[index], {
+              status: "上傳失敗",
+              type: "error",
+              errorMessage: error.message,
+              link: ""
+            });
+            if (!state.accessToken) {
+              clearConnectedChannel();
+              setStatus(el.authStatus, "授權已失效，請重新連接 Google OAuth", "error");
+            }
+          } finally {
+            completedCount += 1;
+            renderQueue();
+            renderResults();
+            setOverallProgress();
+            setStatus(el.uploadStatus, `已處理 ${completedCount}/${state.queue.length} 支；同時最多上傳 ${MAX_CONCURRENT_UPLOADS} 支`);
           }
         }
-        renderQueue();
-        renderResults();
-        setOverallProgress(index + 1, 0);
-      }
+      };
+
+      const workerCount = Math.min(MAX_CONCURRENT_UPLOADS, state.queue.length);
+      await Promise.all(Array.from({ length: workerCount }, () => uploadNext()));
 
       state.uploading = false;
       el.uploadBtn.disabled = false;
       el.fileInput.disabled = false;
       renderQueue();
+      setOverallProgress();
 
       const successCount = state.results.filter(result => result.link).length;
       const failureCount = state.results.length - successCount;
