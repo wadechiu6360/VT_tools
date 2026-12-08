@@ -829,7 +829,40 @@
       justify-items: end;
     }
 
-    .batch-button-row { justify-content: flex-end; }
+    .batch-button-row {
+      align-items: center;
+      justify-content: flex-end;
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+    }
+
+    .batch-button-row .btn {
+      min-height: 32px;
+      padding: 6px 12px;
+      border-radius: 9px;
+      font-size: 12px;
+    }
+
+    .result-select-all {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 32px;
+      padding: 5px 10px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      color: var(--muted);
+      background: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .result-select-all[hidden] { display: none; }
+    .result-select-all input { width: 16px; height: 16px; margin: 0; accent-color: var(--green); cursor: pointer; }
+    .result-select-all:has(input:checked),
+    .result-select-all:has(input:indeterminate) { color: var(--green-dark); border-color: var(--green); background: var(--green-soft); }
+    .result-select-all:has(input:disabled) { cursor: not-allowed; opacity: .5; }
 
     .overall-progress {
       flex: 1;
@@ -973,10 +1006,10 @@
     .edit-dialog-header p { margin: 5px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
     .edit-dialog-close { width: 36px; height: 36px; padding: 0; border: 1px solid var(--line); border-radius: 10px; color: var(--red); background: #fff; font-size: 18px; }
     .edit-fields { display: grid; gap: 14px; }
-    .edit-field-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .edit-apply-toggle { display: none; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 700; }
+    .edit-field-heading { display: flex; align-items: center; justify-content: flex-start; gap: 8px; }
+    .edit-apply-toggle { display: none; align-items: center; justify-content: center; cursor: pointer; }
     .batch-edit .edit-apply-toggle { display: inline-flex; }
-    .edit-apply-toggle input { width: 16px; height: 16px; margin: 0; accent-color: var(--green); }
+    .edit-apply-toggle input { width: 17px; height: 17px; margin: 0; accent-color: var(--green); cursor: pointer; }
     .edit-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; }
     .dialog-status { min-height: 18px; margin: -6px 0 0; color: var(--red); font-size: 12px; }
 
@@ -1025,7 +1058,7 @@
   <main class="page">
     <header class="hero">
       <div>
-        <p class="eyebrow">YouTube 批次上傳工具：一次選好，一次上傳 <span class="app-version">(版本：12.8.3)</span></p>
+        <p class="eyebrow">YouTube 批次上傳工具：一次選好，一次上傳 <span class="app-version">(版本：12.8.4)</span></p>
         <h1>YouTube Batch Publisher</h1>
       </div>
       <p class="hero-note">批次設定影片資訊、切換 API 專案，完成後直接複製影片名稱、原始檔案名稱與連結到 Excel。</p>
@@ -1114,6 +1147,10 @@
             <button class="btn" id="copyBtn" type="button">複製影片名稱+原始檔案名稱+連結</button>
           </div>
           <div class="button-row batch-button-row">
+            <label class="result-select-all" id="resultSelectAllWrap" hidden>
+              <input id="resultSelectAll" type="checkbox">
+              <span>全選</span>
+            </label>
             <button class="btn btn-danger" id="batchDeleteBtn" type="button">批次刪除</button>
             <button class="btn btn-outline-primary" id="batchEditBtn" type="button">批次編輯</button>
           </div>
@@ -1157,24 +1194,24 @@
         <div class="edit-fields">
           <div class="field">
             <div class="edit-field-heading">
+              <label class="edit-apply-toggle" title="套用影片名稱"><input id="editTitleApply" type="checkbox" aria-label="套用影片名稱"></label>
               <label class="field-label" for="editTitle">影片名稱</label>
-              <label class="edit-apply-toggle"><input id="editTitleApply" type="checkbox">套用此欄</label>
             </div>
             <input class="input" id="editTitle" type="text" maxlength="100">
           </div>
 
           <div class="field">
             <div class="edit-field-heading">
+              <label class="edit-apply-toggle" title="套用影片說明"><input id="editDescriptionApply" type="checkbox" aria-label="套用影片說明"></label>
               <label class="field-label" for="editDescription">影片說明</label>
-              <label class="edit-apply-toggle"><input id="editDescriptionApply" type="checkbox">套用此欄</label>
             </div>
             <textarea class="textarea" id="editDescription" rows="5"></textarea>
           </div>
 
           <div class="field">
             <div class="edit-field-heading">
+              <label class="edit-apply-toggle" title="套用瀏覽權限"><input id="editPrivacyApply" type="checkbox" aria-label="套用瀏覽權限"></label>
               <label class="field-label" for="editPrivacy">瀏覽權限</label>
-              <label class="edit-apply-toggle"><input id="editPrivacyApply" type="checkbox">套用此欄</label>
             </div>
             <select class="select" id="editPrivacy">
               <option value="public">公開</option>
@@ -1197,8 +1234,8 @@
   <script>
     "use strict";
 
-    // 版本格式：更新日期（月.日）.當日第幾次更新，例如 12.8.3。
-    const APP_VERSION = "12.8.3";
+    // 版本格式：更新日期（月.日）.當日第幾次更新，例如 12.8.4。
+    const APP_VERSION = "12.8.4";
 
     const CLIENTS = [
       {
@@ -1267,6 +1304,8 @@
       copyBtn: document.getElementById("copyBtn"),
       batchDeleteBtn: document.getElementById("batchDeleteBtn"),
       batchEditBtn: document.getElementById("batchEditBtn"),
+      resultSelectAllWrap: document.getElementById("resultSelectAllWrap"),
+      resultSelectAll: document.getElementById("resultSelectAll"),
       uploadStatus: document.getElementById("uploadStatus"),
       progressText: document.getElementById("progressText"),
       progressPercent: document.getElementById("progressPercent"),
@@ -2221,9 +2260,17 @@
     }
 
     function updateResultActionButtons() {
-      const manageableCount = getManageableResults().length;
+      const manageableResults = getManageableResults();
+      const manageableCount = manageableResults.length;
       const selectedCount = state.selectedResultIds.size;
       const unavailable = state.actionBusy || !manageableCount;
+      const batchModeActive = Boolean(state.resultBatchMode);
+      const allSelected = manageableCount > 0 && manageableResults.every(result => state.selectedResultIds.has(result.id));
+
+      el.resultSelectAllWrap.hidden = !batchModeActive;
+      el.resultSelectAll.checked = allSelected;
+      el.resultSelectAll.indeterminate = batchModeActive && selectedCount > 0 && !allSelected;
+      el.resultSelectAll.disabled = unavailable;
 
       if (state.resultBatchMode === "delete") {
         el.batchDeleteBtn.textContent = `刪除已選 ${selectedCount} 支`;
@@ -2707,6 +2754,13 @@
     el.copyBtn.addEventListener("click", copyResults);
     el.batchDeleteBtn.addEventListener("click", handleBatchDelete);
     el.batchEditBtn.addEventListener("click", handleBatchEdit);
+    el.resultSelectAll.addEventListener("change", event => {
+      state.selectedResultIds.clear();
+      if (event.target.checked) {
+        getManageableResults().forEach(result => state.selectedResultIds.add(result.id));
+      }
+      renderResults();
+    });
     el.editForm.addEventListener("submit", submitVideoEdits);
     el.editDialogClose.addEventListener("click", () => el.editDialog.close());
     el.editCancelBtn.addEventListener("click", () => el.editDialog.close());
