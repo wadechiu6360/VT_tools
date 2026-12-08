@@ -402,6 +402,7 @@
     .btn-outline-primary { color: var(--green-dark); border-color: var(--line); background: #fff; }
     .btn-dark { color: #fff; border-color: var(--green-dark); background: var(--green-dark); }
     .btn-danger { color: var(--red); border-color: #f69d8c; background: var(--red-soft); }
+    .btn-small { min-height: 34px; padding: 6px 11px; border-radius: 9px; font-size: 12px; }
 
     .drop-zone {
       position: relative;
@@ -822,6 +823,14 @@
       margin-bottom: 18px;
     }
 
+    .upload-controls {
+      display: grid;
+      gap: 8px;
+      justify-items: end;
+    }
+
+    .batch-button-row { justify-content: flex-end; }
+
     .overall-progress {
       flex: 1;
       max-width: 480px;
@@ -857,7 +866,7 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 720px;
+      min-width: 880px;
     }
 
     th, td {
@@ -869,8 +878,16 @@
     }
 
     th { color: var(--muted); font-size: 12px; font-weight: 700; }
+    .result-action-heading { text-align: right; }
     td a { color: var(--green-dark); font-weight: 700; }
     .result-empty { color: var(--muted); text-align: center; padding: 30px; }
+    .result-actions { display: flex; align-items: center; justify-content: flex-end; gap: 7px; white-space: nowrap; }
+    .result-action-edit { color: var(--green-dark); border-color: var(--line); background: #fff; }
+    .result-action-delete { color: var(--red); border-color: #f69d8c; background: var(--red-soft); }
+    .result-selector { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; }
+    .result-selector input { width: 17px; height: 17px; margin: 0; accent-color: var(--green); cursor: pointer; }
+    .result-selector:has(input:checked) { border-color: var(--green); background: var(--green-soft); }
+    .file-status.processing { color: var(--green-dark); background: #fff3ef; }
     .pill { display: inline-block; padding: 5px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
     .pill.success { color: var(--green-dark); background: var(--green-soft); }
     .pill.error { color: var(--red); background: var(--red-soft); }
@@ -899,6 +916,30 @@
 
     .inline-action:hover:not(:disabled) { color: var(--green); }
     .inline-action:disabled { cursor: not-allowed; opacity: .48; }
+
+    .edit-dialog {
+      width: min(620px, calc(100% - 28px));
+      padding: 0;
+      border: 0;
+      border-radius: 22px;
+      color: var(--ink);
+      background: #fffaf7;
+      box-shadow: 0 24px 70px rgba(118, 44, 28, .22);
+    }
+
+    .edit-dialog::backdrop { background: rgba(66, 31, 23, .42); backdrop-filter: blur(3px); }
+    .edit-dialog-form { display: grid; gap: 18px; padding: 24px; }
+    .edit-dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+    .edit-dialog-header h3 { margin: 0; font-size: 20px; }
+    .edit-dialog-header p { margin: 5px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .edit-dialog-close { width: 36px; height: 36px; padding: 0; border: 1px solid var(--line); border-radius: 10px; color: var(--red); background: #fff; font-size: 18px; }
+    .edit-fields { display: grid; gap: 14px; }
+    .edit-field-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .edit-apply-toggle { display: none; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 700; }
+    .batch-edit .edit-apply-toggle { display: inline-flex; }
+    .edit-apply-toggle input { width: 16px; height: 16px; margin: 0; accent-color: var(--green); }
+    .edit-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; }
+    .dialog-status { min-height: 18px; margin: -6px 0 0; color: var(--red); font-size: 12px; }
 
     @media (max-width: 900px) {
       .hero { grid-template-columns: 1fr; }
@@ -945,7 +986,7 @@
   <main class="page">
     <header class="hero">
       <div>
-        <p class="eyebrow">YouTube 批次上傳工具：一次選好，一次上傳 <span class="app-version">(版本：12.8.1)</span></p>
+        <p class="eyebrow">YouTube 批次上傳工具：一次選好，一次上傳 <span class="app-version">(版本：12.8.2)</span></p>
         <h1>YouTube Batch Publisher</h1>
       </div>
       <p class="hero-note">批次設定影片資訊、切換 API 專案，完成後直接複製影片名稱、原始檔案名稱與連結到 Excel。</p>
@@ -1020,7 +1061,7 @@
     <section class="panel" aria-labelledby="upload-title">
       <div class="section-heading">
         <h2 class="section-title" id="upload-title"><span>3</span>上傳與整理</h2>
-        <p class="section-copy">影片會依序上傳；完成後可一鍵複製三欄資料，貼到 Excel 時會自動落在 A、B、C 欄。</p>
+        <p class="section-copy">影片會同時最多上傳 3 支；完成後可複製資料，也可直接編輯或刪除已上傳影片。</p>
       </div>
 
       <div class="upload-actions">
@@ -1028,9 +1069,15 @@
           <div class="progress-label"><span id="progressText">等待上傳</span><strong id="progressPercent">0%</strong></div>
           <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
         </div>
-        <div class="button-row">
-          <button class="btn btn-dark" id="uploadBtn" type="button">開始批次上傳</button>
-          <button class="btn" id="copyBtn" type="button">複製影片名稱+原始檔案名稱+連結</button>
+        <div class="upload-controls">
+          <div class="button-row">
+            <button class="btn btn-dark" id="uploadBtn" type="button">開始批次上傳</button>
+            <button class="btn" id="copyBtn" type="button">複製影片名稱+原始檔案名稱+連結</button>
+          </div>
+          <div class="button-row batch-button-row">
+            <button class="btn btn-danger" id="batchDeleteBtn" type="button">批次刪除</button>
+            <button class="btn btn-outline-primary" id="batchEditBtn" type="button">批次編輯</button>
+          </div>
         </div>
       </div>
 
@@ -1043,20 +1090,69 @@
               <th>原始檔案名稱</th>
               <th>狀態</th>
               <th>連結</th>
+              <th class="result-action-heading">操作</th>
             </tr>
           </thead>
           <tbody id="resultsBody"></tbody>
         </table>
       </div>
     </section>
+
+    <dialog class="edit-dialog" id="editDialog">
+      <form class="edit-dialog-form" id="editForm">
+        <div class="edit-dialog-header">
+          <div>
+            <h3 id="editDialogTitle">編輯影片</h3>
+            <p id="editDialogCopy">修改後會直接同步到 YouTube。</p>
+          </div>
+          <button class="edit-dialog-close" id="editDialogClose" type="button" aria-label="關閉">×</button>
+        </div>
+
+        <div class="edit-fields">
+          <div class="field">
+            <div class="edit-field-heading">
+              <label class="field-label" for="editTitle">影片名稱</label>
+              <label class="edit-apply-toggle"><input id="editTitleApply" type="checkbox">套用此欄</label>
+            </div>
+            <input class="input" id="editTitle" type="text" maxlength="100">
+          </div>
+
+          <div class="field">
+            <div class="edit-field-heading">
+              <label class="field-label" for="editDescription">影片說明</label>
+              <label class="edit-apply-toggle"><input id="editDescriptionApply" type="checkbox">套用此欄</label>
+            </div>
+            <textarea class="textarea" id="editDescription" rows="5"></textarea>
+          </div>
+
+          <div class="field">
+            <div class="edit-field-heading">
+              <label class="field-label" for="editPrivacy">瀏覽權限</label>
+              <label class="edit-apply-toggle"><input id="editPrivacyApply" type="checkbox">套用此欄</label>
+            </div>
+            <select class="select" id="editPrivacy">
+              <option value="public">公開</option>
+              <option value="unlisted">不公開</option>
+              <option value="private">私人</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="dialog-status" id="editDialogStatus" aria-live="polite"></div>
+        <div class="edit-dialog-actions">
+          <button class="btn" id="editCancelBtn" type="button">取消</button>
+          <button class="btn btn-primary" id="editSaveBtn" type="submit">儲存變更</button>
+        </div>
+      </form>
+    </dialog>
   </main>
 
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script>
     "use strict";
 
-    // 版本格式：更新日期（月.日）.當日第幾次更新，例如 12.8.1。
-    const APP_VERSION = "12.8.1";
+    // 版本格式：更新日期（月.日）.當日第幾次更新，例如 12.8.2。
+    const APP_VERSION = "12.8.2";
 
     const CLIENTS = [
       {
@@ -1083,7 +1179,7 @@
     const QUOTA_KEY = "yt_batch_uploader_insert_usage_v2";
     // 部署 youtube-quota-sync.gs 後，把 Apps Script 的 /exec 網址貼在這裡。
     const SHARED_QUOTA_ENDPOINT = "https://script.google.com/macros/s/AKfycbzJg44LaLK4UZgNn6JoGqZzjEter8X0zW9rGg_e4PMsAl2fABcZOWHceDUpFe7Pgway_A/exec";
-    const SCOPE = "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly";
+    const SCOPE = "https://www.googleapis.com/auth/youtube.force-ssl";
 
     const state = {
       selectedClientId: CLIENTS[0].id,
@@ -1094,6 +1190,10 @@
       queue: [],
       results: [],
       uploading: false,
+      actionBusy: false,
+      resultBatchMode: "",
+      selectedResultIds: new Set(),
+      editTargetIds: [],
       generatingThumbnails: false,
       draggedItemId: "",
       quotaSyncState: SHARED_QUOTA_ENDPOINT ? "syncing" : "local",
@@ -1119,11 +1219,27 @@
       queue: document.getElementById("queue"),
       uploadBtn: document.getElementById("uploadBtn"),
       copyBtn: document.getElementById("copyBtn"),
+      batchDeleteBtn: document.getElementById("batchDeleteBtn"),
+      batchEditBtn: document.getElementById("batchEditBtn"),
       uploadStatus: document.getElementById("uploadStatus"),
       progressText: document.getElementById("progressText"),
       progressPercent: document.getElementById("progressPercent"),
       progressBar: document.getElementById("progressBar"),
-      resultsBody: document.getElementById("resultsBody")
+      resultsBody: document.getElementById("resultsBody"),
+      editDialog: document.getElementById("editDialog"),
+      editForm: document.getElementById("editForm"),
+      editDialogTitle: document.getElementById("editDialogTitle"),
+      editDialogCopy: document.getElementById("editDialogCopy"),
+      editDialogStatus: document.getElementById("editDialogStatus"),
+      editDialogClose: document.getElementById("editDialogClose"),
+      editCancelBtn: document.getElementById("editCancelBtn"),
+      editSaveBtn: document.getElementById("editSaveBtn"),
+      editTitle: document.getElementById("editTitle"),
+      editDescription: document.getElementById("editDescription"),
+      editPrivacy: document.getElementById("editPrivacy"),
+      editTitleApply: document.getElementById("editTitleApply"),
+      editDescriptionApply: document.getElementById("editDescriptionApply"),
+      editPrivacyApply: document.getElementById("editPrivacyApply")
     };
 
     function stripExt(name) {
@@ -2054,9 +2170,287 @@
       return video;
     }
 
+    function getManageableResults() {
+      return state.results.filter(result => result.videoId && result.link);
+    }
+
+    function updateResultActionButtons() {
+      const manageableCount = getManageableResults().length;
+      const selectedCount = state.selectedResultIds.size;
+      const unavailable = state.uploading || state.actionBusy || !manageableCount;
+
+      if (state.resultBatchMode === "delete") {
+        el.batchDeleteBtn.textContent = `刪除已選 ${selectedCount} 支`;
+        el.batchEditBtn.textContent = "取消選取";
+        el.batchDeleteBtn.disabled = unavailable || !selectedCount;
+        el.batchEditBtn.disabled = state.uploading || state.actionBusy;
+        return;
+      }
+
+      if (state.resultBatchMode === "edit") {
+        el.batchDeleteBtn.textContent = "取消選取";
+        el.batchEditBtn.textContent = `編輯已選 ${selectedCount} 支`;
+        el.batchDeleteBtn.disabled = state.uploading || state.actionBusy;
+        el.batchEditBtn.disabled = unavailable || !selectedCount;
+        return;
+      }
+
+      el.batchDeleteBtn.textContent = "批次刪除";
+      el.batchEditBtn.textContent = "批次編輯";
+      el.batchDeleteBtn.disabled = unavailable;
+      el.batchEditBtn.disabled = unavailable;
+    }
+
+    function setResultBatchMode(mode = "") {
+      state.resultBatchMode = mode;
+      state.selectedResultIds.clear();
+      renderResults();
+      if (mode) {
+        setStatus(el.uploadStatus, `請勾選要${mode === "delete" ? "刪除" : "編輯"}的影片`);
+      }
+    }
+
+    async function runWithConcurrency(items, task, limit = MAX_CONCURRENT_UPLOADS) {
+      let nextIndex = 0;
+      const runNext = async () => {
+        while (true) {
+          const index = nextIndex;
+          nextIndex += 1;
+          if (index >= items.length) return;
+          await task(items[index], index);
+        }
+      };
+      const workerCount = Math.min(limit, items.length);
+      await Promise.all(Array.from({ length: workerCount }, () => runNext()));
+    }
+
+    async function getYouTubeApiError(response, fallback) {
+      const payload = await response.json().catch(() => ({}));
+      return payload?.error?.message || `${fallback}（HTTP ${response.status}）`;
+    }
+
+    function handleManagementAuthError() {
+      state.accessToken = "";
+      clearConnectedChannel();
+      setStatus(el.authStatus, "授權已失效或權限不足，請重新連接 Google OAuth", "error");
+    }
+
+    async function updateYouTubeVideo(result, values) {
+      const response = await fetch("https://www.googleapis.com/youtube/v3/videos?part=snippet,status", {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${state.accessToken}`,
+          "Content-Type": "application/json; charset=UTF-8"
+        },
+        body: JSON.stringify({
+          id: result.videoId,
+          snippet: {
+            title: values.title,
+            description: values.description,
+            categoryId: result.categoryId || "22"
+          },
+          status: { privacyStatus: values.privacy }
+        })
+      });
+
+      if (!response.ok) {
+        if (response.status === 401) handleManagementAuthError();
+        throw new Error(await getYouTubeApiError(response, "影片編輯失敗"));
+      }
+    }
+
+    async function deleteYouTubeVideo(result) {
+      const response = await fetch(`https://www.googleapis.com/youtube/v3/videos?id=${encodeURIComponent(result.videoId)}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${state.accessToken}` }
+      });
+
+      if (!response.ok) {
+        if (response.status === 401) handleManagementAuthError();
+        throw new Error(await getYouTubeApiError(response, "影片刪除失敗"));
+      }
+    }
+
+    function syncEditFieldAvailability() {
+      const isBatch = el.editDialog.classList.contains("batch-edit");
+      el.editTitle.disabled = isBatch && !el.editTitleApply.checked;
+      el.editDescription.disabled = isBatch && !el.editDescriptionApply.checked;
+      el.editPrivacy.disabled = isBatch && !el.editPrivacyApply.checked;
+    }
+
+    function openEditDialog(ids, isBatch = false) {
+      if (!state.accessToken) {
+        setStatus(el.uploadStatus, "請先重新連接 Google OAuth，再編輯影片", "error");
+        return;
+      }
+
+      const targets = state.results.filter(result => ids.includes(result.id) && result.videoId && result.link);
+      if (!targets.length) return;
+
+      state.editTargetIds = targets.map(result => result.id);
+      el.editDialog.classList.toggle("batch-edit", isBatch);
+      el.editDialogTitle.textContent = isBatch ? `批次編輯 ${targets.length} 支影片` : "編輯影片";
+      el.editDialogCopy.textContent = isBatch
+        ? "勾選要套用的欄位；未勾選的內容會保留原設定。"
+        : "修改後會直接同步到 YouTube。";
+      el.editDialogStatus.textContent = "";
+
+      el.editTitleApply.checked = !isBatch;
+      el.editDescriptionApply.checked = !isBatch;
+      el.editPrivacyApply.checked = !isBatch;
+      el.editTitle.value = isBatch ? "" : targets[0].title;
+      el.editDescription.value = isBatch ? "" : (targets[0].description || "");
+      el.editPrivacy.value = isBatch ? "unlisted" : (targets[0].privacy || "unlisted");
+      syncEditFieldAvailability();
+      el.editDialog.showModal();
+      if (!isBatch) el.editTitle.focus();
+    }
+
+    async function submitVideoEdits(event) {
+      event.preventDefault();
+      const isBatch = el.editDialog.classList.contains("batch-edit");
+      const applyTitle = !isBatch || el.editTitleApply.checked;
+      const applyDescription = !isBatch || el.editDescriptionApply.checked;
+      const applyPrivacy = !isBatch || el.editPrivacyApply.checked;
+
+      if (!applyTitle && !applyDescription && !applyPrivacy) {
+        el.editDialogStatus.textContent = "請至少勾選一個要修改的欄位";
+        return;
+      }
+      if (applyTitle && !el.editTitle.value.trim()) {
+        el.editDialogStatus.textContent = "影片名稱不能留空";
+        return;
+      }
+
+      const targets = state.results.filter(result => state.editTargetIds.includes(result.id) && result.videoId && result.link);
+      if (!targets.length) {
+        el.editDialog.close();
+        return;
+      }
+
+      el.editDialog.close();
+      state.actionBusy = true;
+      el.uploadBtn.disabled = true;
+      targets.forEach(result => {
+        result.status = "編輯中";
+        result.type = "processing";
+        result.errorMessage = "";
+      });
+      renderResults();
+
+      let successCount = 0;
+      let failureCount = 0;
+      await runWithConcurrency(targets, async result => {
+        const values = {
+          title: applyTitle ? el.editTitle.value.trim() : result.title,
+          description: applyDescription ? el.editDescription.value : (result.description || ""),
+          privacy: applyPrivacy ? el.editPrivacy.value : (result.privacy || "unlisted")
+        };
+        try {
+          await updateYouTubeVideo(result, values);
+          Object.assign(result, values, {
+            status: "已更新",
+            type: "success",
+            errorMessage: ""
+          });
+          successCount += 1;
+        } catch (error) {
+          result.status = "編輯失敗";
+          result.type = "error";
+          result.errorMessage = error.message;
+          failureCount += 1;
+        }
+        renderResults();
+      });
+
+      state.actionBusy = false;
+      el.uploadBtn.disabled = false;
+      state.resultBatchMode = "";
+      state.selectedResultIds.clear();
+      renderResults();
+      setStatus(
+        el.uploadStatus,
+        failureCount ? `編輯完成：成功 ${successCount} 支，失敗 ${failureCount} 支` : `已成功更新 ${successCount} 支影片`,
+        failureCount ? "error" : "success"
+      );
+    }
+
+    async function deleteResults(ids) {
+      if (!state.accessToken) {
+        setStatus(el.uploadStatus, "請先重新連接 Google OAuth，再刪除影片", "error");
+        return;
+      }
+
+      const targets = state.results.filter(result => ids.includes(result.id) && result.videoId && result.link);
+      if (!targets.length) return;
+      const names = targets.length === 1 ? `「${targets[0].title}」` : `選取的 ${targets.length} 支影片`;
+      if (!confirm(`確定要從 YouTube 永久刪除${names}嗎？此操作無法復原。`)) return;
+
+      state.actionBusy = true;
+      el.uploadBtn.disabled = true;
+      targets.forEach(result => {
+        result.status = "刪除中";
+        result.type = "processing";
+        result.errorMessage = "";
+      });
+      renderResults();
+
+      const deletedIds = new Set();
+      let failureCount = 0;
+      await runWithConcurrency(targets, async result => {
+        try {
+          await deleteYouTubeVideo(result);
+          deletedIds.add(result.id);
+        } catch (error) {
+          result.status = "刪除失敗";
+          result.type = "error";
+          result.errorMessage = error.message;
+          failureCount += 1;
+        }
+        renderResults();
+      });
+
+      state.results = state.results.filter(result => !deletedIds.has(result.id));
+      state.actionBusy = false;
+      el.uploadBtn.disabled = false;
+      state.resultBatchMode = "";
+      state.selectedResultIds.clear();
+      renderResults();
+      setStatus(
+        el.uploadStatus,
+        failureCount ? `刪除完成：成功 ${deletedIds.size} 支，失敗 ${failureCount} 支` : `已從 YouTube 刪除 ${deletedIds.size} 支影片`,
+        failureCount ? "error" : "success"
+      );
+    }
+
+    function handleBatchDelete() {
+      if (state.resultBatchMode === "edit") {
+        setResultBatchMode();
+        return;
+      }
+      if (state.resultBatchMode !== "delete") {
+        setResultBatchMode("delete");
+        return;
+      }
+      deleteResults(Array.from(state.selectedResultIds));
+    }
+
+    function handleBatchEdit() {
+      if (state.resultBatchMode === "delete") {
+        setResultBatchMode();
+        return;
+      }
+      if (state.resultBatchMode !== "edit") {
+        setResultBatchMode("edit");
+        return;
+      }
+      openEditDialog(Array.from(state.selectedResultIds), true);
+    }
+
     function renderResults() {
       if (!state.results.length) {
-        el.resultsBody.innerHTML = '<tr><td class="result-empty" colspan="4">上傳結果會顯示在這裡</td></tr>';
+        el.resultsBody.innerHTML = '<tr><td class="result-empty" colspan="5">上傳結果會顯示在這裡</td></tr>';
+        updateResultActionButtons();
         return;
       }
 
@@ -2064,18 +2458,44 @@
         const label = getResultStatusText(result);
         const statusClass = result.type ? ` ${result.type}` : "";
         const progress = Math.max(0, Math.min(100, Number(result.progress) || 0));
+        const manageable = Boolean(result.videoId && result.link);
+        const actionContent = state.resultBatchMode
+          ? (manageable
+            ? `<label class="result-selector" title="選取 ${escapeHtml(result.title)}"><input class="result-select" type="checkbox" ${state.selectedResultIds.has(result.id) ? "checked" : ""} ${state.actionBusy ? "disabled" : ""}></label>`
+            : "—")
+          : (manageable
+            ? `<button class="btn btn-small result-action-edit" type="button" ${state.actionBusy || state.uploading ? "disabled" : ""}>編輯</button><button class="btn btn-small result-action-delete" type="button" ${state.actionBusy || state.uploading ? "disabled" : ""}>刪除</button>`
+            : "—");
         return `
         <tr data-id="${escapeHtml(result.id)}">
           <td>${escapeHtml(result.title)}</td>
           <td>${escapeHtml(result.originalFileName)}</td>
           <td><span class="file-status${escapeHtml(statusClass)}" data-label="${escapeHtml(label)}" style="--upload-progress:${progress}%" title="${escapeHtml(result.errorMessage || "")}">${escapeHtml(label)}</span></td>
           <td>${result.link ? `<a href="${escapeHtml(result.link)}" target="_blank" rel="noopener">${escapeHtml(result.link)}</a>` : "—"}</td>
+          <td><div class="result-actions">${actionContent}</div></td>
         </tr>`;
       }).join("");
+
+      el.resultsBody.querySelectorAll("tr[data-id]").forEach(row => {
+        const result = state.results.find(candidate => candidate.id === row.dataset.id);
+        if (!result) return;
+        row.querySelector(".result-select")?.addEventListener("change", event => {
+          if (event.target.checked) state.selectedResultIds.add(result.id);
+          else state.selectedResultIds.delete(result.id);
+          updateResultActionButtons();
+        });
+        row.querySelector(".result-action-edit")?.addEventListener("click", () => openEditDialog([result.id]));
+        row.querySelector(".result-action-delete")?.addEventListener("click", () => deleteResults([result.id]));
+      });
+      updateResultActionButtons();
     }
 
     async function uploadAll() {
       if (state.uploading) return;
+      if (state.actionBusy) {
+        setStatus(el.uploadStatus, "請等待目前的編輯或刪除作業完成", "error");
+        return;
+      }
       if (!state.accessToken) {
         setStatus(el.uploadStatus, "請先在步驟 1 連接 Google OAuth", "error");
         return;
@@ -2096,6 +2516,8 @@
       }
 
       state.uploading = true;
+      state.resultBatchMode = "";
+      state.selectedResultIds.clear();
       state.queue.forEach(item => {
         item.status = "等待上傳";
         item.progress = 0;
@@ -2104,6 +2526,10 @@
         id: item.id,
         title: item.title,
         originalFileName: stripExt(item.file.name),
+        videoId: "",
+        description: item.description,
+        privacy: item.privacy,
+        categoryId: "22",
         status: "等待上傳",
         type: "",
         progress: 0,
@@ -2137,6 +2563,7 @@
               type: "success",
               progress: 100,
               errorMessage: "",
+              videoId: video.id,
               link: `https://youtu.be/${video.id}`
             });
           } catch (error) {
@@ -2232,6 +2659,14 @@
     el.clearQueueBtn.addEventListener("click", clearQueue);
     el.uploadBtn.addEventListener("click", uploadAll);
     el.copyBtn.addEventListener("click", copyResults);
+    el.batchDeleteBtn.addEventListener("click", handleBatchDelete);
+    el.batchEditBtn.addEventListener("click", handleBatchEdit);
+    el.editForm.addEventListener("submit", submitVideoEdits);
+    el.editDialogClose.addEventListener("click", () => el.editDialog.close());
+    el.editCancelBtn.addEventListener("click", () => el.editDialog.close());
+    [el.editTitleApply, el.editDescriptionApply, el.editPrivacyApply].forEach(input => {
+      input.addEventListener("change", syncEditFieldAvailability);
+    });
 
     [el.defaultTitle, el.defaultDescription].forEach(input => input.addEventListener("change", saveSettings));
     el.defaultPrivacy.addEventListener("change", saveSettings);
