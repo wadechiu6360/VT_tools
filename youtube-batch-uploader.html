@@ -1066,7 +1066,7 @@
   <main class="page">
     <header class="hero">
       <div>
-        <p class="eyebrow">YouTube 批次上傳工具：一次選好，一次上傳 <span class="app-version">(版本：12.8.6)</span></p>
+        <p class="eyebrow">YouTube 批次上傳工具：一次選好，一次上傳 <span class="app-version">(版本：12.8.7)</span></p>
         <h1>YouTube Batch Publisher</h1>
       </div>
       <p class="hero-note">批次設定影片資訊、切換 API 專案，完成後直接複製影片名稱、原始檔案名稱與連結到 Excel。</p>
@@ -1155,7 +1155,7 @@
         <div class="upload-controls">
           <div class="button-row">
             <button class="btn btn-dark" id="uploadBtn" type="button">開始批次上傳</button>
-            <button class="btn" id="copyBtn" type="button">複製影片名稱+原始檔案名稱+連結</button>
+            <button class="btn" id="copyBtn" type="button">複製影片名稱及連結</button>
           </div>
           <div class="button-row batch-button-row">
             <label class="result-select-all" id="resultSelectAllWrap" hidden>
@@ -1244,8 +1244,8 @@
   <script>
     "use strict";
 
-    // 版本格式：更新日期（月.日）.當日第幾次更新，例如 12.8.6。
-    const APP_VERSION = "12.8.6";
+    // 版本格式：更新日期（月.日）.當日第幾次更新，例如 12.8.7。
+    const APP_VERSION = "12.8.7";
 
     const CLIENTS = [
       {
