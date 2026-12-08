@@ -817,15 +817,16 @@
 
     .upload-actions {
       display: flex;
-      align-items: flex-end;
+      align-items: stretch;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
     }
 
     .upload-controls {
       display: grid;
-      gap: 4px;
+      align-content: center;
+      gap: 10px;
       justify-items: end;
     }
 
@@ -834,7 +835,7 @@
       justify-content: flex-end;
     }
 
-    #uploadStatus { min-height: 20px; margin-bottom: 4px; font-size: 12px; }
+    #uploadStatus { min-height: 20px; margin: 0; font-size: 12px; }
 
     .batch-button-row .btn {
       min-height: 32px;
@@ -865,8 +866,15 @@
     .result-select-all:has(input:disabled) { cursor: not-allowed; opacity: .5; }
 
     .overall-progress {
+      display: flex;
       flex: 1;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
       max-width: 480px;
+      min-height: 86px;
+      box-sizing: border-box;
+      padding-bottom: 5px;
     }
 
     .progress-label {
@@ -1058,7 +1066,7 @@
   <main class="page">
     <header class="hero">
       <div>
-        <p class="eyebrow">YouTube 批次上傳工具：一次選好，一次上傳 <span class="app-version">(版本：12.8.5)</span></p>
+        <p class="eyebrow">YouTube 批次上傳工具：一次選好，一次上傳 <span class="app-version">(版本：12.8.6)</span></p>
         <h1>YouTube Batch Publisher</h1>
       </div>
       <p class="hero-note">批次設定影片資訊、切換 API 專案，完成後直接複製影片名稱、原始檔案名稱與連結到 Excel。</p>
@@ -1138,8 +1146,11 @@
 
       <div class="upload-actions">
         <div class="overall-progress">
-          <div class="progress-label"><span id="progressText">等待上傳</span><strong id="progressPercent">0%</strong></div>
-          <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+          <div>
+            <div class="progress-label"><span id="progressText">等待上傳</span><strong id="progressPercent">0%</strong></div>
+            <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+          </div>
+          <div class="status" id="uploadStatus" aria-live="polite">尚未開始</div>
         </div>
         <div class="upload-controls">
           <div class="button-row">
@@ -1157,7 +1168,6 @@
         </div>
       </div>
 
-      <div class="status" id="uploadStatus" aria-live="polite">尚未開始</div>
       <div class="table-wrap">
         <table>
           <colgroup>
@@ -1234,8 +1244,8 @@
   <script>
     "use strict";
 
-    // 版本格式：更新日期（月.日）.當日第幾次更新，例如 12.8.5。
-    const APP_VERSION = "12.8.5";
+    // 版本格式：更新日期（月.日）.當日第幾次更新，例如 12.8.6。
+    const APP_VERSION = "12.8.6";
 
     const CLIENTS = [
       {
