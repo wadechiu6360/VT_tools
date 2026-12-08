@@ -861,13 +861,24 @@
       transition: width .25s ease;
     }
 
-    .table-wrap { overflow-x: auto; }
+    .table-wrap {
+      height: 350px;
+      overflow: auto;
+      scrollbar-gutter: stable;
+    }
 
     table {
       width: 100%;
       border-collapse: collapse;
       min-width: 880px;
+      table-layout: fixed;
     }
+
+    .result-col-title { width: 15%; }
+    .result-col-file { width: 31%; }
+    .result-col-status { width: 16%; }
+    .result-col-link { width: 23%; }
+    .result-col-actions { width: 15%; }
 
     th, td {
       padding: 13px 12px;
@@ -877,11 +888,39 @@
       font-size: 13px;
     }
 
-    th { color: var(--muted); font-size: 12px; font-weight: 700; }
-    .result-action-heading { text-align: right; }
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      color: var(--muted);
+      background: #fffaf7;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    tbody tr { height: 61px; }
+    th:nth-child(3),
+    th:nth-child(4),
+    th:nth-child(5),
+    td:nth-child(3),
+    td:nth-child(4),
+    td:nth-child(5) { text-align: center; }
+    td:nth-child(1),
+    td:nth-child(2),
+    td:nth-child(4) {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .result-action-heading { text-align: center; }
     td a { color: var(--green-dark); font-weight: 700; }
-    .result-empty { color: var(--muted); text-align: center; padding: 30px; }
-    .result-actions { display: flex; align-items: center; justify-content: flex-end; gap: 7px; white-space: nowrap; }
+    td:nth-child(4) a {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .result-empty { height: 285px; color: var(--muted); text-align: center; padding: 30px; }
+    .result-actions { display: flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap; }
     .result-action-edit { color: var(--green-dark); border-color: var(--line); background: #fff; }
     .result-action-delete { color: var(--red); border-color: #f69d8c; background: var(--red-soft); }
     .result-selector { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; }
@@ -986,7 +1025,7 @@
   <main class="page">
     <header class="hero">
       <div>
-        <p class="eyebrow">YouTube 批次上傳工具：一次選好，一次上傳 <span class="app-version">(版本：12.8.2)</span></p>
+        <p class="eyebrow">YouTube 批次上傳工具：一次選好，一次上傳 <span class="app-version">(版本：12.8.3)</span></p>
         <h1>YouTube Batch Publisher</h1>
       </div>
       <p class="hero-note">批次設定影片資訊、切換 API 專案，完成後直接複製影片名稱、原始檔案名稱與連結到 Excel。</p>
@@ -1084,6 +1123,13 @@
       <div class="status" id="uploadStatus" aria-live="polite">尚未開始</div>
       <div class="table-wrap">
         <table>
+          <colgroup>
+            <col class="result-col-title">
+            <col class="result-col-file">
+            <col class="result-col-status">
+            <col class="result-col-link">
+            <col class="result-col-actions">
+          </colgroup>
           <thead>
             <tr>
               <th>影片名稱</th>
@@ -1151,8 +1197,8 @@
   <script>
     "use strict";
 
-    // 版本格式：更新日期（月.日）.當日第幾次更新，例如 12.8.2。
-    const APP_VERSION = "12.8.2";
+    // 版本格式：更新日期（月.日）.當日第幾次更新，例如 12.8.3。
+    const APP_VERSION = "12.8.3";
 
     const CLIENTS = [
       {
@@ -2177,20 +2223,20 @@
     function updateResultActionButtons() {
       const manageableCount = getManageableResults().length;
       const selectedCount = state.selectedResultIds.size;
-      const unavailable = state.uploading || state.actionBusy || !manageableCount;
+      const unavailable = state.actionBusy || !manageableCount;
 
       if (state.resultBatchMode === "delete") {
         el.batchDeleteBtn.textContent = `刪除已選 ${selectedCount} 支`;
         el.batchEditBtn.textContent = "取消選取";
         el.batchDeleteBtn.disabled = unavailable || !selectedCount;
-        el.batchEditBtn.disabled = state.uploading || state.actionBusy;
+        el.batchEditBtn.disabled = state.actionBusy;
         return;
       }
 
       if (state.resultBatchMode === "edit") {
         el.batchDeleteBtn.textContent = "取消選取";
         el.batchEditBtn.textContent = `編輯已選 ${selectedCount} 支`;
-        el.batchDeleteBtn.disabled = state.uploading || state.actionBusy;
+        el.batchDeleteBtn.disabled = state.actionBusy;
         el.batchEditBtn.disabled = unavailable || !selectedCount;
         return;
       }
@@ -2464,7 +2510,7 @@
             ? `<label class="result-selector" title="選取 ${escapeHtml(result.title)}"><input class="result-select" type="checkbox" ${state.selectedResultIds.has(result.id) ? "checked" : ""} ${state.actionBusy ? "disabled" : ""}></label>`
             : "—")
           : (manageable
-            ? `<button class="btn btn-small result-action-edit" type="button" ${state.actionBusy || state.uploading ? "disabled" : ""}>編輯</button><button class="btn btn-small result-action-delete" type="button" ${state.actionBusy || state.uploading ? "disabled" : ""}>刪除</button>`
+            ? `<button class="btn btn-small result-action-edit" type="button" ${state.actionBusy ? "disabled" : ""}>編輯</button><button class="btn btn-small result-action-delete" type="button" ${state.actionBusy ? "disabled" : ""}>刪除</button>`
             : "—");
         return `
         <tr data-id="${escapeHtml(result.id)}">
