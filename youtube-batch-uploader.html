@@ -933,7 +933,8 @@
       font-size: 12px;
       font-weight: 700;
     }
-    tbody tr { height: 61px; }
+    #resultsBody tr { height: 40px; }
+    #resultsBody td:not(.result-empty) { padding-block: 5px; }
     th:nth-child(3),
     th:nth-child(4),
     th:nth-child(5),
@@ -960,7 +961,7 @@
     .result-actions .btn-small { min-height: 28px; padding-block: 3px; }
     .result-action-edit { color: var(--green-dark); border-color: var(--line); background: #fff; }
     .result-action-delete { color: var(--red); border-color: #f69d8c; background: var(--red-soft); }
-    .result-selector { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; }
+    .result-selector { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; }
     .result-selector input { width: 17px; height: 17px; margin: 0; accent-color: var(--green); cursor: pointer; }
     .result-selector:has(input:checked) { border-color: var(--green); background: var(--green-soft); }
     .file-status.processing { color: var(--green-dark); background: #fff3ef; }
@@ -1062,7 +1063,7 @@
   <main class="page">
     <header class="hero">
       <div>
-        <p class="eyebrow">YouTube 批次上傳工具：一次選好，一次上傳 <span class="app-version">(版本：12.18.1)</span></p>
+        <p class="eyebrow">YouTube 批次上傳工具：一次選好，一次上傳 <span class="app-version">(版本：12.18.2)</span></p>
         <h1>YouTube Batch Publisher</h1>
       </div>
       <p class="hero-note">批次設定影片資訊、切換 API 專案，完成後直接複製影片名稱、原始檔案名稱與連結到 Excel。</p>
@@ -1241,7 +1242,7 @@
     "use strict";
 
     // 版本格式：更新日期（月.日）.當日第幾次更新，例如 12.8.7。
-    const APP_VERSION = "12.18.1";
+    const APP_VERSION = "12.18.2";
 
     const CLIENTS = [
       {
