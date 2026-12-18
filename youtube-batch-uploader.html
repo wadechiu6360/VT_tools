@@ -903,9 +903,7 @@
     }
 
     .table-wrap {
-      height: 350px;
-      overflow: auto;
-      scrollbar-gutter: stable;
+      overflow-x: auto;
     }
 
     table {
@@ -930,9 +928,6 @@
     }
 
     thead th {
-      position: sticky;
-      top: 0;
-      z-index: 2;
       color: var(--muted);
       background: #fffaf7;
       font-size: 12px;
@@ -962,6 +957,7 @@
     }
     .result-empty { height: 285px; color: var(--muted); text-align: center; padding: 30px; }
     .result-actions { display: flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap; }
+    .result-actions .btn-small { min-height: 28px; padding-block: 3px; }
     .result-action-edit { color: var(--green-dark); border-color: var(--line); background: #fff; }
     .result-action-delete { color: var(--red); border-color: #f69d8c; background: var(--red-soft); }
     .result-selector { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; }
@@ -1066,7 +1062,7 @@
   <main class="page">
     <header class="hero">
       <div>
-        <p class="eyebrow">YouTube 批次上傳工具：一次選好，一次上傳 <span class="app-version">(版本：12.8.7)</span></p>
+        <p class="eyebrow">YouTube 批次上傳工具：一次選好，一次上傳 <span class="app-version">(版本：12.18.1)</span></p>
         <h1>YouTube Batch Publisher</h1>
       </div>
       <p class="hero-note">批次設定影片資訊、切換 API 專案，完成後直接複製影片名稱、原始檔案名稱與連結到 Excel。</p>
@@ -1245,7 +1241,7 @@
     "use strict";
 
     // 版本格式：更新日期（月.日）.當日第幾次更新，例如 12.8.7。
-    const APP_VERSION = "12.8.7";
+    const APP_VERSION = "12.18.1";
 
     const CLIENTS = [
       {
@@ -1267,7 +1263,8 @@
     ];
 
     const DEFAULT_DAILY_INSERT_LIMIT = 100;
-    const MAX_CONCURRENT_UPLOADS = 3;
+    const MAX_CONCURRENT_UPLOADS = 6;
+    const MAX_CONCURRENT_RESULT_ACTIONS = 3;
     const SETTINGS_KEY = "yt_batch_uploader_settings_v10";
     const QUOTA_KEY = "yt_batch_uploader_insert_usage_v2";
     // 部署 youtube-quota-sync.gs 後，把 Apps Script 的 /exec 網址貼在這裡。
@@ -2313,7 +2310,7 @@
       }
     }
 
-    async function runWithConcurrency(items, task, limit = MAX_CONCURRENT_UPLOADS) {
+    async function runWithConcurrency(items, task, limit = MAX_CONCURRENT_RESULT_ACTIONS) {
       let nextIndex = 0;
       const runNext = async () => {
         while (true) {
